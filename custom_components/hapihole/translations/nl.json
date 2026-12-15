@@ -33,6 +33,9 @@
       "invalid_auth": "Het wachtwoord of de TOTP-code is ongeldig.",
       "cannot_connect": "Kan geen verbinding maken met Pi-hole.",
       "invalid_url": "Voer een geldige URL in die begint met http:// of https://.",
+      "permission_denied": "Pi-hole weigert toegang tot de API.",
+      "rate_limited": "Pi-hole beperkt API-verzoeken.",
+      "unsupported_api": "Deze Pi-hole biedt de vereiste API v6 niet aan.",
       "groups_must_differ": "Kies twee verschillende groepen.",
       "not_enough_groups": "Pi-hole moet minstens twee groepen hebben.",
       "no_clients": "Er zijn geen geconfigureerde clients gevonden.",
@@ -85,7 +88,10 @@
       "not_enough_groups": "Pi-hole moet minstens twee groepen hebben.",
       "no_clients": "Er zijn geen geconfigureerde clients gevonden.",
       "no_overrides": "Er zijn geen per-client instellingen geconfigureerd.",
-      "cannot_connect": "Kan geen verbinding maken met Pi-hole."
+      "cannot_connect": "Kan geen verbinding maken met Pi-hole.",
+      "permission_denied": "Pi-hole weigert toegang tot de API.",
+      "rate_limited": "Pi-hole beperkt API-verzoeken.",
+      "unsupported_api": "Deze Pi-hole biedt de vereiste API v6 niet aan."
     }
   },
   "entity": {

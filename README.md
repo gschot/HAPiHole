@@ -79,6 +79,21 @@ self-signed certificate, disable **Verify HTTPS certificate** only when you
 trust the local network and certificate. An HTTPS URL encrypts the password
 in transit; an HTTP URL does not.
 
+## Safety checks
+
+The integration requires Pi-hole API v6 and at least two enabled Pi-hole
+groups. The enabled and disabled groups must be different. Disabled groups
+are not offered in the configuration flow.
+
+The integration rejects malformed client or group responses, API permission
+errors, rate limits, unsupported Pi-hole API versions, and invalid URLs.
+If a saved group pair becomes invalid because a group was removed or disabled,
+the affected switch becomes unavailable instead of attempting a write.
+
+The integration does not automatically poll for changes made in Pi-hole's
+web interface or by another API client. Use **Refresh Pi-hole client list**
+after an external change.
+
 ## Debug logging
 
 Add the following to `configuration.yaml`:

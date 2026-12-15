@@ -7,7 +7,7 @@ import logging
 from typing import Any
 from urllib.parse import quote, urlparse
 
-from aiohttp import ClientError
+from aiohttp import ClientError, ClientTimeout
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -20,6 +20,18 @@ class PiHoleError(Exception):
 
 class PiHoleAuthError(PiHoleError):
     """Pi-hole authentication error."""
+
+
+class PiHolePermissionError(PiHoleError):
+    """Pi-hole permission error."""
+
+
+class PiHoleRateLimitError(PiHoleError):
+    """Pi-hole rate limit error."""
+
+
+class PiHoleUnsupportedError(PiHoleError):
+    """Unsupported Pi-hole API."""
 
 
 class PiHoleApi:
@@ -39,6 +51,7 @@ class PiHoleApi:
         self._totp = totp
         self._sid: str | None = None
         self._verify_ssl = verify_ssl
+        self._timeout = ClientTimeout(total=10)
         _LOGGER.debug(
             "Initialized Pi-hole API client for %s (TLS verification: %s)",
             self._url,
@@ -101,7 +114,25 @@ class PiHoleApi:
         groups = data.get("groups")
         if not isinstance(groups, list):
             raise PiHoleError("Invalid groups response")
-        return [group for group in groups if isinstance(group, Mapping)]
+        valid_groups = []
+        for group in groups:
+            if not isinstance(group, Mapping):
+                _LOGGER.warning("Ignoring malformed Pi-hole group")
+                continue
+            group_id = group.get("id")
+            if (
+                not isinstance(group_id, int)
+                or isinstance(group_id, bool)
+                or not isinstance(group.get("name"), str)
+                or not isinstance(group.get("enabled"), bool)
+            ):
+                _LOGGER.warning(
+                    "Ignoring malformed Pi-hole group: %s",
+                    group_id,
+                )
+                continue
+            valid_groups.append(dict(group))
+        return valid_groups
 
     async def async_get_clients(self) -> list[dict[str, Any]]:
         """Return configured Pi-hole clients."""
@@ -110,7 +141,34 @@ class PiHoleApi:
         clients = data.get("clients")
         if not isinstance(clients, list):
             raise PiHoleError("Invalid clients response")
-        return [client for client in clients if isinstance(client, Mapping)]
+        valid_clients = []
+        for client in clients:
+            if not isinstance(client, Mapping):
+                _LOGGER.warning("Ignoring malformed Pi-hole client")
+                continue
+            client_id = client.get("client")
+            groups = client.get("groups")
+            comment = client.get("comment")
+            name = client.get("name")
+            if (
+                not isinstance(client_id, str)
+                or not client_id
+                or not isinstance(groups, list)
+                or any(
+                    not isinstance(group_id, int)
+                    or isinstance(group_id, bool)
+                    for group_id in groups
+                )
+                or (comment is not None and not isinstance(comment, str))
+                or (name is not None and not isinstance(name, str))
+            ):
+                _LOGGER.warning(
+                    "Ignoring malformed Pi-hole client: %s",
+                    client_id,
+                )
+                continue
+            valid_clients.append(dict(client))
+        return valid_clients
 
     async def async_set_client_groups(
         self,
@@ -151,6 +209,7 @@ class PiHoleApi:
                 request_url,
                 json=payload,
                 headers=headers,
+                timeout=self._timeout,
             ) as response:
                 _LOGGER.debug(
                     "Pi-hole response: %s %s -> HTTP %s",
@@ -158,24 +217,58 @@ class PiHoleApi:
                     request_url,
                     response.status,
                 )
+                response_data: Any = None
+                if response.status != 204:
+                    try:
+                        response_data = await response.json()
+                    except ValueError:
+                        response_data = None
+
                 if response.status == 401:
                     _LOGGER.warning(
                         "Pi-hole returned HTTP 401 for %s",
                         request_url,
                     )
                     raise PiHoleAuthError("Pi-hole session expired")
+                if response.status == 403:
+                    _LOGGER.error(
+                        "Pi-hole denied access for %s",
+                        request_url,
+                    )
+                    raise PiHolePermissionError(
+                        "Pi-hole API permission denied"
+                    )
+                if response.status == 429:
+                    _LOGGER.error(
+                        "Pi-hole rate limit reached for %s",
+                        request_url,
+                    )
+                    raise PiHoleRateLimitError(
+                        "Pi-hole API rate limit reached"
+                    )
                 if response.status >= 400:
+                    detail = ""
+                    if isinstance(response_data, Mapping):
+                        error = response_data.get("error")
+                        if isinstance(error, Mapping):
+                            message = error.get("message")
+                            if isinstance(message, str) and message:
+                                detail = f": {message}"
                     _LOGGER.error(
                         "Pi-hole returned HTTP %s for %s",
                         response.status,
                         request_url,
                     )
+                    if response.status == 404 and path == "/auth":
+                        raise PiHoleUnsupportedError(
+                            "Pi-hole API v6 is not available"
+                        )
                     raise PiHoleError(
-                        f"Pi-hole returned HTTP {response.status}"
+                        f"Pi-hole returned HTTP {response.status}{detail}"
                     )
                 if response.status == 204:
                     return {}
-                data = await response.json()
+                data = response_data
         except (ClientError, TimeoutError, ValueError) as err:
             _LOGGER.exception(
                 "Pi-hole request failed: %s %s",
@@ -187,4 +280,11 @@ class PiHoleApi:
         if not isinstance(data, Mapping):
             _LOGGER.error("Pi-hole returned an invalid JSON object")
             raise PiHoleError("Invalid Pi-hole response")
+        if "error" in data:
+            error = data["error"]
+            if isinstance(error, Mapping):
+                message = error.get("message")
+                if isinstance(message, str) and message:
+                    raise PiHoleError(message)
+            raise PiHoleError("Pi-hole returned an API error")
         return dict(data)

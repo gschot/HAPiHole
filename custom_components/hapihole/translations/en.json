@@ -33,6 +33,9 @@
       "invalid_auth": "The password or TOTP code is invalid.",
       "cannot_connect": "Unable to connect to Pi-hole.",
       "invalid_url": "Enter a valid URL beginning with http:// or https://.",
+      "permission_denied": "Pi-hole denied access to the API.",
+      "rate_limited": "Pi-hole is rate limiting API requests.",
+      "unsupported_api": "This Pi-hole does not expose the required API v6.",
       "groups_must_differ": "Choose two different groups.",
       "not_enough_groups": "Pi-hole needs at least two groups.",
       "no_clients": "No configured clients were found.",
@@ -85,7 +88,10 @@
       "not_enough_groups": "Pi-hole needs at least two groups.",
       "no_clients": "No configured clients were found.",
       "no_overrides": "No per-client overrides are configured.",
-      "cannot_connect": "Unable to connect to Pi-hole."
+      "cannot_connect": "Unable to connect to Pi-hole.",
+      "permission_denied": "Pi-hole denied access to the API.",
+      "rate_limited": "Pi-hole is rate limiting API requests.",
+      "unsupported_api": "This Pi-hole does not expose the required API v6."
     }
   },
   "entity": {

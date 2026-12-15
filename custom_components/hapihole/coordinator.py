@@ -59,6 +59,17 @@ class PiHoleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         """Set group membership and update the coordinator immediately."""
         _LOGGER.debug("Updating Pi-hole client %s", client)
+        if client not in self.data["clients"]:
+            raise UpdateFailed("Pi-hole client no longer exists")
+        if (
+            len(groups) != 1
+            or not isinstance(groups[0], int)
+            or isinstance(groups[0], bool)
+        ):
+            raise UpdateFailed("A single Pi-hole group is required")
+        group = self.data["groups"].get(groups[0])
+        if not isinstance(group, dict) or group.get("enabled") is not True:
+            raise UpdateFailed("Configured Pi-hole group is unavailable")
         try:
             await self.api.async_set_client_groups(client, groups, comment)
         except PiHoleAuthError as err:

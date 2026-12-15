@@ -11,7 +11,14 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 
-from .api import PiHoleApi, PiHoleAuthError, PiHoleError
+from .api import (
+    PiHoleApi,
+    PiHoleAuthError,
+    PiHoleError,
+    PiHolePermissionError,
+    PiHoleRateLimitError,
+    PiHoleUnsupportedError,
+)
 from .const import (
     CONF_CLIENT,
     CONF_CLIENT_OVERRIDES,
@@ -33,7 +40,11 @@ def _group_choices(groups: list[dict[str, Any]]) -> dict[str, str]:
     return {
         str(group["id"]): str(group.get("name") or f"Group {group['id']}")
         for group in groups
-        if isinstance(group.get("id"), int)
+        if (
+            isinstance(group.get("id"), int)
+            and not isinstance(group["id"], bool)
+            and group.get("enabled") is True
+        )
     }
 
 
@@ -90,6 +101,7 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._totp: int | None = None
         self._verify_ssl = True
         self._groups: list[dict[str, Any]] = []
+        self._clients: list[dict[str, Any]] = []
 
     @staticmethod
     @callback
@@ -109,6 +121,14 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._url = str(user_input[CONF_URL]).strip()
             self._password = str(user_input[CONF_PASSWORD])
             self._verify_ssl = bool(user_input.get(CONF_VERIFY_SSL, True))
+            if self._url.lower().startswith("http://"):
+                _LOGGER.warning(
+                    "Pi-hole URL uses HTTP; the password is not encrypted"
+                )
+            if not self._verify_ssl:
+                _LOGGER.warning(
+                    "HTTPS certificate verification is disabled"
+                )
             totp_value = user_input.get(CONF_TOTP)
             self._totp = int(totp_value) if totp_value else None
 
@@ -123,7 +143,7 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_url"
             else:
                 try:
-                    self._groups, _ = await _async_validate(
+                    self._groups, self._clients = await _async_validate(
                         self.hass,
                         self._url,
                         self._password,
@@ -133,10 +153,23 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 except PiHoleAuthError:
                     _LOGGER.warning("Pi-hole authentication failed")
                     errors["base"] = "invalid_auth"
+                except PiHolePermissionError:
+                    _LOGGER.error("Pi-hole API permission denied")
+                    errors["base"] = "permission_denied"
+                except PiHoleRateLimitError:
+                    _LOGGER.error("Pi-hole API rate limit reached")
+                    errors["base"] = "rate_limited"
+                except PiHoleUnsupportedError:
+                    _LOGGER.error("Pi-hole API v6 is not available")
+                    errors["base"] = "unsupported_api"
                 except PiHoleError:
                     _LOGGER.exception("Unable to connect to Pi-hole")
                     errors["base"] = "cannot_connect"
                 else:
+                    if not self._clients:
+                        _LOGGER.warning(
+                            "No configured Pi-hole clients were found"
+                        )
                     await self.async_set_unique_id(self._url)
                     self._abort_if_unique_id_configured()
                     return await self.async_step_groups()
@@ -226,6 +259,15 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except PiHoleAuthError:
                 _LOGGER.warning("Pi-hole reauthentication failed")
                 errors["base"] = "invalid_auth"
+            except PiHolePermissionError:
+                _LOGGER.error("Pi-hole API permission denied")
+                errors["base"] = "permission_denied"
+            except PiHoleRateLimitError:
+                _LOGGER.error("Pi-hole API rate limit reached")
+                errors["base"] = "rate_limited"
+            except PiHoleUnsupportedError:
+                _LOGGER.error("Pi-hole API v6 is not available")
+                errors["base"] = "unsupported_api"
             except PiHoleError:
                 _LOGGER.exception("Pi-hole reauthentication failed")
                 errors["base"] = "cannot_connect"
@@ -282,6 +324,21 @@ class PiHoleOptionsFlow(config_entries.OptionsFlow):
         connection_error = False
         try:
             groups = await api.async_get_groups()
+        except PiHolePermissionError:
+            _LOGGER.error("Pi-hole API permission denied")
+            errors["base"] = "permission_denied"
+            connection_error = True
+            groups = []
+        except PiHoleRateLimitError:
+            _LOGGER.error("Pi-hole API rate limit reached")
+            errors["base"] = "rate_limited"
+            connection_error = True
+            groups = []
+        except PiHoleUnsupportedError:
+            _LOGGER.error("Pi-hole API v6 is not available")
+            errors["base"] = "unsupported_api"
+            connection_error = True
+            groups = []
         except PiHoleError as err:
             _LOGGER.exception("Unable to fetch Pi-hole groups")
             errors["base"] = "cannot_connect"
@@ -338,6 +395,21 @@ class PiHoleOptionsFlow(config_entries.OptionsFlow):
         connection_error = False
         try:
             clients = await api.async_get_clients()
+        except PiHolePermissionError:
+            _LOGGER.error("Pi-hole API permission denied")
+            errors["base"] = "permission_denied"
+            connection_error = True
+            clients = []
+        except PiHoleRateLimitError:
+            _LOGGER.error("Pi-hole API rate limit reached")
+            errors["base"] = "rate_limited"
+            connection_error = True
+            clients = []
+        except PiHoleUnsupportedError:
+            _LOGGER.error("Pi-hole API v6 is not available")
+            errors["base"] = "unsupported_api"
+            connection_error = True
+            clients = []
         except PiHoleError as err:
             _LOGGER.exception("Unable to fetch Pi-hole clients")
             errors["base"] = "cannot_connect"
@@ -367,6 +439,21 @@ class PiHoleOptionsFlow(config_entries.OptionsFlow):
         connection_error = False
         try:
             groups = await api.async_get_groups()
+        except PiHolePermissionError:
+            _LOGGER.error("Pi-hole API permission denied")
+            errors["base"] = "permission_denied"
+            connection_error = True
+            groups = []
+        except PiHoleRateLimitError:
+            _LOGGER.error("Pi-hole API rate limit reached")
+            errors["base"] = "rate_limited"
+            connection_error = True
+            groups = []
+        except PiHoleUnsupportedError:
+            _LOGGER.error("Pi-hole API v6 is not available")
+            errors["base"] = "unsupported_api"
+            connection_error = True
+            groups = []
         except PiHoleError as err:
             _LOGGER.exception("Unable to fetch Pi-hole groups")
             errors["base"] = "cannot_connect"
