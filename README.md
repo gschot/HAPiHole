@@ -25,12 +25,39 @@ and Home Assistant voice assistants.
 ## Requirements
 
 - Home Assistant 2026.1 or newer.
-- Pi-hole with API v6.
+- Pi-hole 6.0 or newer with API v6.
 - At least two enabled Pi-hole groups.
 - A Pi-hole password. A TOTP code is also required when 2FA is enabled.
 
 The enabled and disabled groups must be different. A disabled Pi-hole group
 cannot be selected as either side of the pair.
+
+The integration requires API v6. Older Pi-hole releases that expose only the
+legacy API cannot be used.
+
+## Prepare the Pi-hole groups
+
+The integration does not create Pi-hole groups or configure Pi-hole domains,
+lists, or blocking rules. Create and configure the two groups in Pi-hole first.
+
+In the Pi-hole web interface:
+
+1. Open **Settings > Group management > Groups**.
+2. Create one group for the enabled state and one group for the disabled state.
+   The names can be anything you choose.
+3. Ensure that both groups are enabled.
+4. Configure the domains and lists that are assigned to those groups so that:
+   - the enabled group has the desired internet access;
+   - the disabled group has the desired blocking behavior.
+5. Open **Settings > Group management > Clients**.
+6. Create or select the client and assign it to one of the two groups.
+
+The two groups must represent the intended behavior. The integration only
+changes which of these two groups a client belongs to.
+
+For example, a group named `Allowed` can represent the enabled state, while a
+group named `Blocked` represents the disabled state. The actual allow/block
+rules are defined by Pi-hole's domain and list configuration for those groups.
 
 ## Install with HACS
 
@@ -78,6 +105,28 @@ After the connection is validated, select:
 
 ## Using the integration
 
+### How a switch changes Pi-hole
+
+When a switch is turned on or off, Home Assistant sends a Pi-hole client update
+with exactly one group ID:
+
+- On writes the enabled group ID.
+- Off writes the disabled group ID.
+
+This replaces the client's complete group membership list. The integration
+does not preserve other group memberships. If the client currently belongs to
+additional Pi-hole groups, those memberships are removed by the switch action.
+
+To keep Home Assistant in control:
+
+- Use two dedicated Pi-hole groups for this integration.
+- Avoid assigning the same client to additional groups while the switch is in
+  use.
+- Do not change the client's groups in Pi-hole at the same time as Home
+  Assistant.
+- If you edit the client in Pi-hole, use **Refresh Pi-hole client list**
+  afterwards.
+
 ### Switches
 
 Every configured Pi-hole client gets one switch. The switch's state is:
@@ -113,11 +162,34 @@ Pi-hole becomes unavailable.
 ## How external changes are handled
 
 Pi-hole API v6 does not provide a WebSocket, SSE, webhook, or event stream for
-client-group changes. Changes made in Pi-hole's web interface or by another
-API client therefore require a manual refresh.
+client-group changes. The integration therefore:
+
+- reads the client and group state during initial setup;
+- reads the client and group state when **Refresh Pi-hole client list** is
+  pressed;
+- does not continuously poll for changes;
+- does not receive automatic notifications when Pi-hole is changed elsewhere.
 
 Changes made through Home Assistant are visible immediately after Pi-hole
-confirms the write.
+confirms the write. Changes made in Pi-hole's web interface or by another API
+client remain stale in Home Assistant until a manual refresh.
+
+The following table shows the expected result:
+
+| Change made outside Home Assistant | Result before refresh | Result after refresh |
+| --- | --- | --- |
+| Client moved to the enabled group | Old state remains visible | Switch becomes on |
+| Client moved to the disabled group | Old state remains visible | Switch becomes off |
+| Client moved to neither selected group | Old state remains visible | Switch becomes unknown |
+| Client moved to both selected groups | Old state remains visible | Switch becomes unknown |
+| Client deleted from Pi-hole | Old switch remains visible | Switch becomes unavailable |
+| Configured group deleted or disabled | Old switch remains visible | Switch becomes unavailable |
+
+An unknown state means that the client is not in exactly one of the two
+configured groups. It is not a connection error.
+
+The integration does not automatically re-add a client or recreate a deleted
+group.
 
 ## Safety checks
 
@@ -139,6 +211,10 @@ entities. It also checks for:
 If a saved group pair becomes invalid, the affected switch becomes unavailable
 instead of sending an unsafe write.
 
+If a client is removed from Pi-hole, the switch becomes unavailable after the
+next successful refresh. If the client is re-added later, a new switch is
+created by the refresh.
+
 ## Troubleshooting
 
 ### "Unable to connect to Pi-hole"
@@ -150,10 +226,13 @@ instead of sending an unsafe write.
 - If Pi-hole uses a self-signed certificate, verify that the certificate is
   trusted before disabling certificate verification.
 
-### "Pi-hole API v6 is not available"
+### A switch shows the wrong state
 
-The integration requires Pi-hole API v6. Upgrade Pi-hole or use the matching
-API version before configuring the integration.
+The state may have been changed in Pi-hole after the last refresh. Press
+**Refresh Pi-hole client list** and check the client in Pi-hole.
+
+If the switch becomes unknown, verify that the client belongs to exactly one
+of the two selected groups.
 
 ### A switch is unavailable
 
@@ -161,6 +240,11 @@ API version before configuring the integration.
 - Verify that both configured groups still exist and are enabled.
 - Verify that the client still exists in Pi-hole.
 - Check the Home Assistant logs for a detailed error.
+
+### "Pi-hole API v6 is not available"
+
+The integration requires Pi-hole API v6. Upgrade Pi-hole or use the matching
+API version before configuring the integration.
 
 ### Debug logging
 
