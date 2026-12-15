@@ -25,6 +25,15 @@
           "password": "Pi-hole application password",
           "verify_ssl": "Verify HTTPS certificate"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Pi-hole",
+        "description": "Update the Pi-hole URL, application password, and HTTPS certificate verification.",
+        "data": {
+          "url": "Pi-hole URL",
+          "password": "Pi-hole application password",
+          "verify_ssl": "Verify HTTPS certificate"
+        }
       }
     },
     "error": {
@@ -37,11 +46,13 @@
       "groups_must_differ": "Choose two different groups.",
       "not_enough_groups": "Pi-hole needs at least two groups.",
       "no_clients": "No configured clients were found.",
-      "no_overrides": "No per-client overrides are configured."
+      "no_overrides": "No per-client overrides are configured.",
+      "already_configured": "This Pi-hole URL is already configured."
     },
     "abort": {
       "already_configured": "This Pi-hole URL is already configured.",
-      "reauth_successful": "Pi-hole was reauthenticated."
+      "reauth_successful": "Pi-hole was reauthenticated.",
+      "reconfigure_successful": "Pi-hole was reconfigured."
     }
   },
   "options": {

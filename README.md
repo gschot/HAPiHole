@@ -122,6 +122,20 @@ After the connection is validated, select:
 - **Disabled group**: the Pi-hole group that represents blocked internet
   access.
 
+## Reconfigure the connection
+
+To change the Pi-hole URL, application password, or HTTPS certificate setting:
+
+1. Open **Settings > Devices & services**.
+2. Open the **Pi-hole Client Groups** integration.
+3. Select the entry menu and choose **Reconfigure**.
+4. Enter the complete Pi-hole URL and the new application password.
+5. Submit the form.
+
+The new connection is validated before the entry is updated. If validation
+fails, the existing connection remains in use. Changing the URL also changes
+the entry's unique identifier and title.
+
 ## Using the integration
 
 ### How a switch changes Pi-hole

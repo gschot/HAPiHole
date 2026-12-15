@@ -230,6 +230,93 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Start reauthentication."""
         return await self.async_step_reauth_confirm()
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Reconfigure the Pi-hole connection."""
+        errors: dict[str, str] = {}
+        entry = self._get_reconfigure_entry()
+
+        if user_input is not None:
+            url = str(user_input[CONF_URL]).strip()
+            password = str(user_input[CONF_PASSWORD])
+            verify_ssl = bool(user_input.get(CONF_VERIFY_SSL, True))
+
+            try:
+                normalized_url = PiHoleApi.normalize_url(url)
+            except PiHoleError as err:
+                _LOGGER.warning(
+                    "Pi-hole URL validation failed for %s: %s",
+                    url,
+                    err,
+                )
+                errors["base"] = "invalid_url"
+            else:
+                try:
+                    await _async_validate(
+                        self.hass,
+                        normalized_url,
+                        password,
+                        verify_ssl,
+                    )
+                except PiHoleAuthError:
+                    _LOGGER.warning("Pi-hole reconfiguration failed")
+                    errors["base"] = "invalid_auth"
+                except PiHolePermissionError:
+                    _LOGGER.error("Pi-hole API permission denied")
+                    errors["base"] = "permission_denied"
+                except PiHoleRateLimitError:
+                    _LOGGER.error("Pi-hole API rate limit reached")
+                    errors["base"] = "rate_limited"
+                except PiHoleUnsupportedError:
+                    _LOGGER.error("Pi-hole API v6 is not available")
+                    errors["base"] = "unsupported_api"
+                except PiHoleError:
+                    _LOGGER.exception("Pi-hole reconfiguration failed")
+                    errors["base"] = "cannot_connect"
+                else:
+                    existing_entry = await self.async_set_unique_id(
+                        normalized_url,
+                        raise_on_progress=False,
+                    )
+                    if (
+                        existing_entry is not None
+                        and existing_entry.entry_id != entry.entry_id
+                    ):
+                        errors["base"] = "already_configured"
+                    else:
+                        return self.async_update_reload_and_abort(
+                            entry,
+                            unique_id=normalized_url,
+                            title=normalized_url,
+                            data_updates={
+                                CONF_URL: normalized_url,
+                                CONF_PASSWORD: password,
+                                CONF_VERIFY_SSL: verify_ssl,
+                            },
+                        )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_URL,
+                        default=entry.data[CONF_URL],
+                    ): str,
+                    vol.Required(CONF_PASSWORD): vol.All(
+                        str,
+                        vol.Length(min=1),
+                    ),
+                    vol.Optional(
+                        CONF_VERIFY_SSL,
+                        default=entry.data.get(CONF_VERIFY_SSL, True),
+                    ): bool,
+                }
+            ),
+            errors=errors,
+        )
+
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
