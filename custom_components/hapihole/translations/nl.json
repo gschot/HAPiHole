@@ -91,7 +91,7 @@
   "entity": {
     "button": {
       "sync_clients": {
-        "name": "Clients synchroniseren"
+        "name": "Pi-hole-clientlijst vernieuwen"
       }
     }
   }

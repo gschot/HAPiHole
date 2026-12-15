@@ -91,7 +91,7 @@
   "entity": {
     "button": {
       "sync_clients": {
-        "name": "Sync clients"
+        "name": "Refresh Pi-hole client list"
       }
     }
   }

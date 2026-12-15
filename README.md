@@ -1,75 +1,87 @@
 # HAPiHole
 
-Een Home Assistant custom integration voor het schakelen van Pi-hole clients
-tussen twee groepen.
+A Home Assistant custom integration for switching Pi-hole clients between two
+groups.
 
-## Installatie
+## Installation
 
-1. Kopieer de map `custom_components/hapihole` naar de Home Assistant
+### HACS
+
+1. In HACS, open **Integrations**, select the three-dot menu, and choose
+   **Custom repositories**.
+2. Add `https://github.com/gschot/HAPiHole` as an **Integration** repository.
+3. Install **Pi-hole Client Groups** from HACS.
+4. Restart Home Assistant.
+5. Add **Pi-hole Client Groups** under **Settings > Devices & services >
+   Add integration**.
+
+You can also open the repository directly through this
+[HACS link](https://my.home-assistant.io/redirect/hacs_repository/?owner=gschot&repository=HAPiHole&category=integration).
+
+### Manual installation
+
+1. Copy the `custom_components/hapihole` directory to your Home Assistant
    configuration directory.
-2. Herstart Home Assistant.
-3. Voeg **Pi-hole Client Groups** toe via **Instellingen > Apparaten &
-   services > Integratie toevoegen**.
-4. Voer de volledige Pi-hole basis-URL en het wachtwoord in. Voorbeelden:
+2. Restart Home Assistant.
+3. Add **Pi-hole Client Groups** under **Settings > Devices & services >
+   Add integration**.
+4. Enter the complete Pi-hole base URL and password. Examples:
    - `https://pihole.local`
    - `https://192.168.1.10:443`
    - `http://pihole.local`
    - `http://192.168.1.10:80`
-   Voeg `http://` of `https://` altijd toe. Voeg **niet** `/api` of `/admin`
-   toe; de integratie voegt `/api` zelf toe.
-   Als 2FA is ingeschakeld, voer ook de huidige TOTP-code in.
-5. Kies het globale groepstel:
-   - de ingeschakelde groep betekent internettoegang;
-   - de uitgeschakelde groep betekent geblokkeerde internettoegang.
 
-Het icoon wordt vanuit `custom_components/hapihole/brand/icon.png` geladen.
-Deze locatie is vereist voor de huidige Home Assistant-branding API. Na een
-update van de integratie moet Home Assistant opnieuw worden gestart. Indien
-het oude icoon in de browser nog wordt gecachet, voer dan een harde reload uit
-(bijvoorbeeld Ctrl+Shift+R).
+   Always include `http://` or `https://`. Do **not** append `/api` or
+   `/admin`; the integration adds `/api` itself. If 2FA is enabled, enter the
+   current TOTP code.
+5. Choose the global group pair:
+   - the enabled group represents internet access;
+   - the disabled group represents blocked internet access.
 
-## Per-client instellingen
+The icon is loaded from `custom_components/hapihole/brand/icon.png`. This
+location is required by the current Home Assistant branding API. Restart Home
+Assistant after updating the integration. If the browser still shows the old
+icon, perform a hard reload (for example, Ctrl+Shift+R).
 
-Open bij de integratie **Configureren**:
+## Per-client configuration
 
-- **Configureer het globale groepstel** stelt het standaardstel in.
-- **Configureer een client** stelt voor een specifieke client een eigen stel
-  groepen in.
-- **Verwijder een clientinstelling** maakt de globale instelling opnieuw
-  geldig voor die client.
+Open **Configure** on the integration:
 
-Voor elke geconfigureerde Pi-hole client wordt een switch aangemaakt. De switch
-zet de client naar precies één groep bij in- of uitschakelen. De extra
-attributen tonen de huidige groepnamen en de gekozen ingeschakelde en
-uitgeschakelde groepen.
+- **Configure the global group pair** sets the default pair.
+- **Configure one client** sets a custom pair for a specific client.
+- **Remove a client override** restores the global pair for that client.
 
-De integratie pollt niet automatisch. Gebruik de button
-**Clients synchroniseren** op de integratie om de clientlijst handmatig te
-controleren. Wanneer een nieuwe client in Pi-hole wordt aangemaakt, wordt
-automatisch een switch toegevoegd. Een client die uit Pi-hole wordt
-verwijderd, wordt niet langer beschikbaar.
+A switch is created for every configured Pi-hole client. The switch moves the
+client to exactly one group when turned on or off. Its additional attributes
+show the current group names and the configured enabled and disabled groups.
+Switch actions update the displayed state immediately after Pi-hole confirms
+the change; they do not wait for a full client-list refresh.
+
+The integration does not poll automatically. Use the
+**Refresh Pi-hole client list** button on the integration to manually check the
+Pi-hole client list. When a new client is created in Pi-hole, a switch is
+automatically added. A client removed from Pi-hole becomes unavailable.
 
 ## Pi-hole API
 
-De integration gebruikt Pi-hole API v6:
+The integration uses Pi-hole API v6:
 
 - `POST /api/auth`
 - `GET /api/groups`
 - `GET /api/clients`
 - `PUT /api/clients/{client}`
 
-Voer als URL bijvoorbeeld `https://pi.hole` in. Als de URL al op `/api` eindigt,
-wordt deze niet nogmaals toegevoegd.
+For example, enter `https://pi.hole` as the URL. If the URL already ends in
+`/api`, it is not appended again.
 
-Voor HTTPS wordt het certificaat standaard gecontroleerd. Gebruik bij een
-self-signed certificaat de optie **HTTPS-certificaat verifiëren** uit en
-controleer dat je dit certificaat vertrouwt. Zet deze optie alleen uit voor
-een vertrouwd lokaal netwerk. Een HTTPS-URL versleutelt het wachtwoord tijdens
-verzending; een HTTP-URL doet dit niet.
+HTTPS certificate verification is enabled by default. If Pi-hole uses a
+self-signed certificate, disable **Verify HTTPS certificate** only when you
+trust the local network and certificate. An HTTPS URL encrypts the password
+in transit; an HTTP URL does not.
 
-## Debuglogging
+## Debug logging
 
-Voeg dit toe aan `configuration.yaml`:
+Add the following to `configuration.yaml`:
 
 ```yaml
 logger:
@@ -78,6 +90,6 @@ logger:
     custom_components.hapihole: debug
 ```
 
-Herstart Home Assistant en probeer de integratie opnieuw toe te voegen. De logs
-tonen de gebruikte URL, HTTP-methode, HTTP-status en de concrete
-verbindingsfout. Wachtwoorden en sessietokens worden niet gelogd.
+Restart Home Assistant and try adding the integration again. The logs show the
+URL, HTTP method, HTTP status, and concrete connection error. Passwords and
+session tokens are never logged.

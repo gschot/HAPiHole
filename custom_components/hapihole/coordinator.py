@@ -57,7 +57,7 @@ class PiHoleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         groups: list[int],
         comment: str | None,
     ) -> None:
-        """Set group membership and refresh the coordinator."""
+        """Set group membership and update the coordinator immediately."""
         _LOGGER.debug("Updating Pi-hole client %s", client)
         try:
             await self.api.async_set_client_groups(client, groups, comment)
@@ -67,4 +67,12 @@ class PiHoleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except PiHoleError as err:
             _LOGGER.exception("Unable to update Pi-hole client %s", client)
             raise UpdateFailed(str(err)) from err
-        await self.async_request_refresh()
+
+        updated_data = dict(self.data)
+        updated_clients = dict(updated_data["clients"])
+        updated_client = dict(updated_clients[client])
+        updated_client["groups"] = groups
+        updated_clients[client] = updated_client
+        updated_data["clients"] = updated_clients
+
+        self.async_set_updated_data(updated_data)

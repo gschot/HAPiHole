@@ -3,8 +3,8 @@
   "name": "Pi-hole Client Groups",
   "codeowners": [],
   "config_flow": true,
-  "documentation": "https://github.com/gerco/HAPiHole",
+  "documentation": "https://github.com/gschot/HAPiHole",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/gerco/HAPiHole/issues",
-  "version": "1.4.0"
+  "issue_tracker": "https://github.com/gschot/HAPiHole/issues",
+  "version": "1.6.0"
 }
