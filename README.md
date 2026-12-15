@@ -1,100 +1,168 @@
-# HAPiHole
+# Pi-hole Client Groups for Home Assistant
 
-A Home Assistant custom integration for switching Pi-hole clients between two
-groups.
+Quickly allow or block internet access for individual Pi-hole clients from
+Home Assistant.
 
-## Installation
+This custom integration creates one Home Assistant switch for every configured
+Pi-hole client. Each switch moves that client between two Pi-hole groups:
 
-### HACS
+- **On**: the client is in the enabled group, which represents internet access.
+- **Off**: the client is in the disabled group, which represents blocked
+  internet access.
 
-1. In HACS, open **Integrations**, select the three-dot menu, and choose
-   **Custom repositories**.
-2. Add `https://github.com/gschot/HAPiHole` as an **Integration** repository.
-3. Install **Pi-hole Client Groups** from HACS.
-4. Restart Home Assistant.
-5. Add **Pi-hole Client Groups** under **Settings > Devices & services >
-   Add integration**.
+The integration supports a global group pair and optional per-client overrides.
+It is designed for fast device control from dashboards, automations, scripts,
+and Home Assistant voice assistants.
 
-You can also open the repository directly through this
-[HACS link](https://my.home-assistant.io/redirect/hacs_repository/?owner=gschot&repository=HAPiHole&category=integration).
+## What you can do
 
-### Manual installation
+- Allow or block internet access for a specific device with one switch.
+- Use a global enabled/disabled group pair for all clients.
+- Configure a different pair for an individual client.
+- Use switches in Home Assistant automations and dashboards.
+- Refresh the Pi-hole client list manually when clients change.
+
+## Requirements
+
+- Home Assistant 2026.1 or newer.
+- Pi-hole with API v6.
+- At least two enabled Pi-hole groups.
+- A Pi-hole password. A TOTP code is also required when 2FA is enabled.
+
+The enabled and disabled groups must be different. A disabled Pi-hole group
+cannot be selected as either side of the pair.
+
+## Install with HACS
+
+1. Open HACS and go to **Integrations**.
+2. Open the three-dot menu and select **Custom repositories**.
+3. Add `https://github.com/gschot/HAPiHole` as an **Integration**.
+4. Install **Pi-hole Client Groups**.
+5. Restart Home Assistant.
+6. Go to **Settings > Devices & services**, select **Add integration**, and
+   choose **Pi-hole Client Groups**.
+
+You can also use the
+[HACS repository link](https://my.home-assistant.io/redirect/hacs_repository/?owner=gschot&repository=HAPiHole&category=integration).
+
+## Install manually
 
 1. Copy the `custom_components/hapihole` directory to your Home Assistant
-   configuration directory.
+   `config` directory.
 2. Restart Home Assistant.
-3. Add **Pi-hole Client Groups** under **Settings > Devices & services >
-   Add integration**.
-4. Enter the complete Pi-hole base URL and password. Examples:
-   - `https://pihole.local`
-   - `https://192.168.1.10:443`
-   - `http://pihole.local`
-   - `http://192.168.1.10:80`
+3. Add **Pi-hole Client Groups** under **Settings > Devices & services**.
 
-   Always include `http://` or `https://`. Do **not** append `/api` or
-   `/admin`; the integration adds `/api` itself. If 2FA is enabled, enter the
-   current TOTP code.
-5. Choose the global group pair:
-   - the enabled group represents internet access;
-   - the disabled group represents blocked internet access.
+## Initial setup
 
-The icon is loaded from `custom_components/hapihole/brand/icon.png`. This
-location is required by the current Home Assistant branding API. Restart Home
-Assistant after updating the integration. If the browser still shows the old
-icon, perform a hard reload (for example, Ctrl+Shift+R).
+Enter the complete Pi-hole base URL and password.
 
-## Per-client configuration
+Examples:
+
+- `https://pihole.local`
+- `https://192.168.1.10:443`
+- `http://pihole.local`
+- `http://192.168.1.10:80`
+
+Always include `http://` or `https://`. Do not append `/api` or `/admin`; the
+integration adds `/api` automatically.
+
+For HTTPS, certificate verification is enabled by default. Disable
+**Verify HTTPS certificate** only when you intentionally use a trusted
+self-signed certificate on a trusted local network.
+
+After the connection is validated, select:
+
+- **Enabled group**: the Pi-hole group that represents internet access.
+- **Disabled group**: the Pi-hole group that represents blocked internet
+  access.
+
+## Using the integration
+
+### Switches
+
+Every configured Pi-hole client gets one switch. The switch's state is:
+
+- **On** when the client is in the enabled group.
+- **Off** when the client is in the disabled group.
+- **Unknown** when the client is in neither selected group or in both selected
+  groups.
+
+The switch attributes show the client identifier, current group IDs and names,
+and the configured enabled and disabled group names.
+
+### Global and per-client groups
 
 Open **Configure** on the integration:
 
-- **Configure the global group pair** sets the default pair.
-- **Configure one client** sets a custom pair for a specific client.
+- **Configure the global group pair** changes the default pair.
+- **Configure one client** creates an override for one client.
 - **Remove a client override** restores the global pair for that client.
 
-A switch is created for every configured Pi-hole client. The switch moves the
-client to exactly one group when turned on or off. Its additional attributes
-show the current group names and the configured enabled and disabled groups.
-Switch actions update the displayed state immediately after Pi-hole confirms
-the change; they do not wait for a full client-list refresh.
+### Refreshing clients
 
-The integration does not poll automatically. Use the
-**Refresh Pi-hole client list** button on the integration to manually check the
-Pi-hole client list. When a new client is created in Pi-hole, a switch is
-automatically added. A client removed from Pi-hole becomes unavailable.
+The integration does not poll continuously. Use the
+**Refresh Pi-hole client list** button to check for:
 
-## Pi-hole API
+- newly configured Pi-hole clients;
+- deleted Pi-hole clients;
+- group membership changes made outside Home Assistant.
 
-The integration uses Pi-hole API v6:
+A newly discovered client gets a switch automatically. A client removed from
+Pi-hole becomes unavailable.
 
-- `POST /api/auth`
-- `GET /api/groups`
-- `GET /api/clients`
-- `PUT /api/clients/{client}`
+## How external changes are handled
 
-For example, enter `https://pi.hole` as the URL. If the URL already ends in
-`/api`, it is not appended again.
+Pi-hole API v6 does not provide a WebSocket, SSE, webhook, or event stream for
+client-group changes. Changes made in Pi-hole's web interface or by another
+API client therefore require a manual refresh.
 
-HTTPS certificate verification is enabled by default. If Pi-hole uses a
-self-signed certificate, disable **Verify HTTPS certificate** only when you
-trust the local network and certificate. An HTTPS URL encrypts the password
-in transit; an HTTP URL does not.
+Changes made through Home Assistant are visible immediately after Pi-hole
+confirms the write.
 
 ## Safety checks
 
-The integration requires Pi-hole API v6 and at least two enabled Pi-hole
-groups. The enabled and disabled groups must be different. Disabled groups
-are not offered in the configuration flow.
+The integration validates the connection and configuration before creating
+entities. It also checks for:
 
-The integration rejects malformed client or group responses, API permission
-errors, rate limits, unsupported Pi-hole API versions, and invalid URLs.
-If a saved group pair becomes invalid because a group was removed or disabled,
-the affected switch becomes unavailable instead of attempting a write.
+- invalid or incomplete URLs;
+- unsupported Pi-hole API versions;
+- invalid credentials or expired sessions;
+- API permission errors;
+- API rate limits;
+- malformed client or group responses;
+- fewer than two enabled groups;
+- identical enabled and disabled groups;
+- disabled or removed configured groups;
+- clients that no longer exist;
+- request timeouts.
 
-The integration does not automatically poll for changes made in Pi-hole's
-web interface or by another API client. Use **Refresh Pi-hole client list**
-after an external change.
+If a saved group pair becomes invalid, the affected switch becomes unavailable
+instead of sending an unsafe write.
 
-## Debug logging
+## Troubleshooting
+
+### "Unable to connect to Pi-hole"
+
+- Confirm that the URL includes `http://` or `https://`.
+- Do not add `/api` or `/admin`.
+- Check that Home Assistant can reach the Pi-hole host and port.
+- Use HTTPS for encrypted password transmission where possible.
+- If Pi-hole uses a self-signed certificate, verify that the certificate is
+  trusted before disabling certificate verification.
+
+### "Pi-hole API v6 is not available"
+
+The integration requires Pi-hole API v6. Upgrade Pi-hole or use the matching
+API version before configuring the integration.
+
+### A switch is unavailable
+
+- Refresh the client list.
+- Verify that both configured groups still exist and are enabled.
+- Verify that the client still exists in Pi-hole.
+- Check the Home Assistant logs for a detailed error.
+
+### Debug logging
 
 Add the following to `configuration.yaml`:
 
@@ -105,6 +173,26 @@ logger:
     custom_components.hapihole: debug
 ```
 
-Restart Home Assistant and try adding the integration again. The logs show the
-URL, HTTP method, HTTP status, and concrete connection error. Passwords and
-session tokens are never logged.
+Restart Home Assistant and reproduce the issue. Logs include the URL, HTTP
+method, HTTP status, and connection error. Passwords and session tokens are
+never logged.
+
+## Future ideas
+
+The following features are possible future extensions:
+
+- Link clients to schedules based on Home Assistant calendars or external
+  calendars.
+- Automatically allow or block internet access at configured times.
+- Check whether Pi-hole clients are active.
+- Use timers to show how long each client has been active per day, week, month,
+  or other period.
+- Add usage summaries and activity history for individual clients.
+
+These ideas are not implemented yet.
+
+## Keywords
+
+Home Assistant, Pi-hole, HACS, custom integration, internet access control,
+client blocking, device internet access, Pi-hole groups, parental controls,
+network access control.
