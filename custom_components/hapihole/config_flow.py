@@ -26,7 +26,6 @@ from .const import (
     CONF_ENABLED_GROUP,
     CONF_GLOBAL,
     CONF_PASSWORD,
-    CONF_TOTP,
     CONF_URL,
     CONF_VERIFY_SSL,
     DOMAIN,
@@ -73,7 +72,6 @@ async def _async_validate(
     hass: HomeAssistant,
     url: str,
     password: str,
-    totp: int | None,
     verify_ssl: bool,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Validate credentials and fetch configuration."""
@@ -81,8 +79,7 @@ async def _async_validate(
         hass,
         url,
         password,
-        totp,
-        verify_ssl,
+        verify_ssl=verify_ssl,
     )
     await api.async_authenticate()
     groups = await api.async_get_groups()
@@ -98,7 +95,6 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._url = ""
         self._password = ""
-        self._totp: int | None = None
         self._verify_ssl = True
         self._groups: list[dict[str, Any]] = []
         self._clients: list[dict[str, Any]] = []
@@ -129,9 +125,6 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.warning(
                     "HTTPS certificate verification is disabled"
                 )
-            totp_value = user_input.get(CONF_TOTP)
-            self._totp = int(totp_value) if totp_value else None
-
             try:
                 self._url = PiHoleApi.normalize_url(self._url)
             except PiHoleError as err:
@@ -147,7 +140,6 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self.hass,
                         self._url,
                         self._password,
-                        self._totp,
                         self._verify_ssl,
                     )
                 except PiHoleAuthError:
@@ -179,9 +171,9 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_URL): str,
-                    vol.Required(CONF_PASSWORD): str,
-                    vol.Optional(CONF_TOTP): vol.All(
-                        vol.Coerce(int), vol.Range(min=0, max=999999)
+                    vol.Required(CONF_PASSWORD): vol.All(
+                        str,
+                        vol.Length(min=1),
                     ),
                     vol.Optional(CONF_VERIFY_SSL, default=True): bool,
                 }
@@ -251,9 +243,6 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     self.hass,
                     entry.data[CONF_URL],
                     str(user_input[CONF_PASSWORD]),
-                    int(user_input[CONF_TOTP])
-                    if user_input.get(CONF_TOTP)
-                    else None,
                     bool(user_input.get(CONF_VERIFY_SSL, True)),
                 )
             except PiHoleAuthError:
@@ -286,9 +275,9 @@ class PiHoleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_PASSWORD): str,
-                    vol.Optional(CONF_TOTP): vol.All(
-                        vol.Coerce(int), vol.Range(min=0, max=999999)
+                    vol.Required(CONF_PASSWORD): vol.All(
+                        str,
+                        vol.Length(min=1),
                     ),
                     vol.Optional(
                         CONF_VERIFY_SSL,

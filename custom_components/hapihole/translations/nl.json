@@ -3,11 +3,10 @@
     "step": {
       "user": {
         "title": "Verbind met Pi-hole",
-        "description": "Voer de complete Pi-hole basis-URL in, bijvoorbeeld https://pihole.local of http://192.168.1.10:80. Neem http:// of https:// op. Voeg /api of /admin niet toe.",
+        "description": "Voer de complete Pi-hole basis-URL en een Pi-hole applicatie-wachtwoord in. Voorbeeld-URL: https://pihole.local of http://192.168.1.10:80. Neem http:// of https:// op. Voeg /api of /admin niet toe.",
         "data": {
           "url": "Pi-hole URL",
-          "password": "Wachtwoord",
-          "totp": "TOTP-code (als 2FA is ingeschakeld)",
+          "password": "Pi-hole applicatie-wachtwoord",
           "verify_ssl": "HTTPS-certificaat verifiëren"
         }
       },
@@ -21,16 +20,15 @@
       },
       "reauth_confirm": {
         "title": "Opnieuw verbinden met Pi-hole",
-        "description": "Voer het Pi-hole wachtwoord opnieuw in.",
+        "description": "Voer het Pi-hole applicatie-wachtwoord opnieuw in.",
         "data": {
-          "password": "Wachtwoord",
-          "totp": "TOTP-code (als 2FA is ingeschakeld)",
+          "password": "Pi-hole applicatie-wachtwoord",
           "verify_ssl": "HTTPS-certificaat verifiëren"
         }
       }
     },
     "error": {
-      "invalid_auth": "Het wachtwoord of de TOTP-code is ongeldig.",
+      "invalid_auth": "Het Pi-hole applicatie-wachtwoord is ongeldig.",
       "cannot_connect": "Kan geen verbinding maken met Pi-hole.",
       "invalid_url": "Voer een geldige URL in die begint met http:// of https://.",
       "permission_denied": "Pi-hole weigert toegang tot de API.",

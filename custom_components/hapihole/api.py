@@ -43,13 +43,11 @@ class PiHoleApi:
         hass: HomeAssistant,
         url: str,
         password: str,
-        totp: int | None = None,
         verify_ssl: bool = True,
     ) -> None:
         self._session = async_get_clientsession(hass, verify_ssl=verify_ssl)
         self._url = self.normalize_url(url)
         self._password = password
-        self._totp = totp
         self._sid: str | None = None
         self._auth_lock = asyncio.Lock()
         self._verify_ssl = verify_ssl
@@ -99,8 +97,6 @@ class PiHoleApi:
         _LOGGER.debug("Authenticating to Pi-hole at %s", self._url)
         self._sid = None
         payload: dict[str, Any] = {"password": self._password}
-        if self._totp is not None:
-            payload["totp"] = self._totp
 
         data = await self._async_request(
             "POST",

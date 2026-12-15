@@ -27,13 +27,32 @@ and Home Assistant voice assistants.
 - Home Assistant 2026.1 or newer.
 - Pi-hole 6.0 or newer with API v6.
 - At least two enabled Pi-hole groups.
-- A Pi-hole password. A TOTP code is also required when 2FA is enabled.
+- A Pi-hole application password.
 
 The enabled and disabled groups must be different. A disabled Pi-hole group
 cannot be selected as either side of the pair.
 
 The integration requires API v6. Older Pi-hole releases that expose only the
 legacy API cannot be used.
+
+The integration does not support one-time TOTP codes. If Pi-hole has 2FA
+enabled, create and use a Pi-hole application password. The application
+password must be configured in Pi-hole and can be reused when the API session
+expires.
+
+## Create a Pi-hole application password
+
+1. Open the Pi-hole web interface.
+2. Create a new application password in Pi-hole's application password or API
+   settings.
+3. Configure the returned application-password hash in Pi-hole as
+   `webserver.api.app_pwhash`.
+4. Store the generated application password in a secure place. Pi-hole shows
+   the password only once.
+5. Enter this application password in Home Assistant.
+
+Do not enter the regular Pi-hole password or a TOTP code. A TOTP code is
+short-lived and cannot be used for automatic session recovery.
 
 ## Prepare the Pi-hole groups
 
@@ -81,7 +100,7 @@ You can also use the
 
 ## Initial setup
 
-Enter the complete Pi-hole base URL and password.
+Enter the complete Pi-hole base URL and the Pi-hole application password.
 
 Examples:
 
@@ -175,13 +194,12 @@ confirms the write. Changes made in Pi-hole's web interface or by another API
 client remain stale in Home Assistant until a manual refresh.
 
 Pi-hole sessions expire after a period of inactivity. When a session expires,
-the integration silently signs in again with the stored Pi-hole password and
-retries the original action. The user does not need to open a reauthentication
-flow for a normal password-based session.
+the integration silently signs in again with the stored application password
+and retries the original action. The user does not need to open a
+reauthentication flow.
 
-If Pi-hole uses 2FA, a new TOTP code is required for a new session. The
-integration cannot generate that code automatically. In that case, the
-integration will request reauthentication through Home Assistant.
+The integration does not support TOTP codes. It therefore cannot recover a
+session that was created with the regular Pi-hole password when 2FA is enabled.
 
 The following table shows the expected result:
 
@@ -220,7 +238,7 @@ entities. It also checks for:
 If a saved group pair becomes invalid, the affected switch becomes unavailable
 instead of sending an unsafe write.
 
-If the Pi-hole password has changed or 2FA requires a new TOTP code, automatic
+If the application password has changed or is no longer valid, automatic
 session recovery cannot continue. Home Assistant will then ask for
 reauthentication.
 
@@ -238,6 +256,16 @@ created by the refresh.
 - Use HTTPS for encrypted password transmission where possible.
 - If Pi-hole uses a self-signed certificate, verify that the certificate is
   trusted before disabling certificate verification.
+- Verify that you entered a Pi-hole application password, not the regular
+  Pi-hole password or a TOTP code.
+
+### "The Pi-hole application password is invalid"
+
+- Verify that the application password is enabled and configured in Pi-hole.
+- Verify that `webserver.api.app_pwhash` contains the hash returned by Pi-hole.
+- Create a new application password if the existing one was removed or
+  changed.
+- Re-enter the application password in Home Assistant.
 
 ### A switch shows the wrong state
 

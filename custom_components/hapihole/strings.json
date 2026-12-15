@@ -3,11 +3,10 @@
     "step": {
       "user": {
         "title": "Connect to Pi-hole",
-        "description": "Enter the complete Pi-hole base URL, for example https://pihole.local or http://192.168.1.10:80. Include http:// or https://. Do not append /api or /admin.",
+        "description": "Enter the complete Pi-hole base URL and a Pi-hole application password. Example URL: https://pihole.local or http://192.168.1.10:80. Include http:// or https://. Do not append /api or /admin.",
         "data": {
           "url": "Pi-hole URL",
-          "password": "Password",
-          "totp": "TOTP code (if 2FA is enabled)",
+          "password": "Pi-hole application password",
           "verify_ssl": "Verify HTTPS certificate"
         }
       },
@@ -21,16 +20,15 @@
       },
       "reauth_confirm": {
         "title": "Reconnect to Pi-hole",
-        "description": "Enter the Pi-hole password again.",
+        "description": "Enter the Pi-hole application password again.",
         "data": {
-          "password": "Password",
-          "totp": "TOTP code (if 2FA is enabled)",
+          "password": "Pi-hole application password",
           "verify_ssl": "Verify HTTPS certificate"
         }
       }
     },
     "error": {
-      "invalid_auth": "The password or TOTP code is invalid.",
+      "invalid_auth": "The Pi-hole application password is invalid.",
       "cannot_connect": "Unable to connect to Pi-hole.",
       "invalid_url": "Enter a valid URL beginning with http:// or https://.",
       "permission_denied": "Pi-hole denied access to the API.",
