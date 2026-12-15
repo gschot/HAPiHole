@@ -174,6 +174,15 @@ Changes made through Home Assistant are visible immediately after Pi-hole
 confirms the write. Changes made in Pi-hole's web interface or by another API
 client remain stale in Home Assistant until a manual refresh.
 
+Pi-hole sessions expire after a period of inactivity. When a session expires,
+the integration silently signs in again with the stored Pi-hole password and
+retries the original action. The user does not need to open a reauthentication
+flow for a normal password-based session.
+
+If Pi-hole uses 2FA, a new TOTP code is required for a new session. The
+integration cannot generate that code automatically. In that case, the
+integration will request reauthentication through Home Assistant.
+
 The following table shows the expected result:
 
 | Change made outside Home Assistant | Result before refresh | Result after refresh |
@@ -210,6 +219,10 @@ entities. It also checks for:
 
 If a saved group pair becomes invalid, the affected switch becomes unavailable
 instead of sending an unsafe write.
+
+If the Pi-hole password has changed or 2FA requires a new TOTP code, automatic
+session recovery cannot continue. Home Assistant will then ask for
+reauthentication.
 
 If a client is removed from Pi-hole, the switch becomes unavailable after the
 next successful refresh. If the client is re-added later, a new switch is

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 import logging
 from typing import Any
@@ -50,6 +51,7 @@ class PiHoleApi:
         self._password = password
         self._totp = totp
         self._sid: str | None = None
+        self._auth_lock = asyncio.Lock()
         self._verify_ssl = verify_ssl
         self._timeout = ClientTimeout(total=10)
         _LOGGER.debug(
@@ -89,12 +91,23 @@ class PiHoleApi:
 
     async def async_authenticate(self) -> None:
         """Authenticate with Pi-hole."""
+        async with self._auth_lock:
+            await self._async_authenticate()
+
+    async def _async_authenticate(self) -> None:
+        """Authenticate without acquiring the authentication lock."""
         _LOGGER.debug("Authenticating to Pi-hole at %s", self._url)
+        self._sid = None
         payload: dict[str, Any] = {"password": self._password}
         if self._totp is not None:
             payload["totp"] = self._totp
 
-        data = await self._async_request("POST", "/auth", payload)
+        data = await self._async_request(
+            "POST",
+            "/auth",
+            payload,
+            allow_reauthenticate=False,
+        )
         session = data.get("session")
         if not isinstance(session, Mapping) or session.get("valid") is not True:
             _LOGGER.warning("Pi-hole authentication was rejected")
@@ -106,6 +119,13 @@ class PiHoleApi:
             "Pi-hole authentication succeeded (session token received: %s)",
             self._sid is not None,
         )
+
+    async def _async_reauthenticate(self, expired_sid: str | None) -> None:
+        """Reauthenticate once when a session has expired."""
+        async with self._auth_lock:
+            if self._sid != expired_sid:
+                return
+            await self._async_authenticate()
 
     async def async_get_groups(self) -> list[dict[str, Any]]:
         """Return Pi-hole groups."""
@@ -194,6 +214,8 @@ class PiHoleApi:
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
+        *,
+        allow_reauthenticate: bool = True,
     ) -> dict[str, Any]:
         """Make an authenticated request."""
         headers = {}
@@ -229,6 +251,18 @@ class PiHoleApi:
                         "Pi-hole returned HTTP 401 for %s",
                         request_url,
                     )
+                    expired_sid = self._sid
+                    if allow_reauthenticate and expired_sid:
+                        _LOGGER.info(
+                            "Pi-hole session expired; reauthenticating"
+                        )
+                        await self._async_reauthenticate(expired_sid)
+                        return await self._async_request(
+                            method,
+                            path,
+                            payload,
+                            allow_reauthenticate=False,
+                        )
                     raise PiHoleAuthError("Pi-hole session expired")
                 if response.status == 403:
                     _LOGGER.error(
