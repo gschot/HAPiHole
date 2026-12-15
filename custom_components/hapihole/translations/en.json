@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Pi-hole",
+        "description": "Enter the complete Pi-hole base URL, for example https://pihole.local or http://192.168.1.10:80. Include http:// or https://. Do not append /api or /admin.",
+        "data": {
+          "url": "Pi-hole URL",
+          "password": "Password",
+          "totp": "TOTP code (if 2FA is enabled)",
+          "verify_ssl": "Verify HTTPS certificate"
+        }
+      },
+      "groups": {
+        "title": "Choose the global group pair",
+        "description": "The enabled group represents internet access. The disabled group represents blocked internet access.",
+        "data": {
+          "enabled_group": "Enabled group",
+          "disabled_group": "Disabled group"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to Pi-hole",
+        "description": "Enter the Pi-hole password again.",
+        "data": {
+          "password": "Password",
+          "totp": "TOTP code (if 2FA is enabled)",
+          "verify_ssl": "Verify HTTPS certificate"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The password or TOTP code is invalid.",
+      "cannot_connect": "Unable to connect to Pi-hole.",
+      "invalid_url": "Enter a valid URL beginning with http:// or https://.",
+      "groups_must_differ": "Choose two different groups.",
+      "not_enough_groups": "Pi-hole needs at least two groups.",
+      "no_clients": "No configured clients were found.",
+      "no_overrides": "No per-client overrides are configured."
+    },
+    "abort": {
+      "already_configured": "This Pi-hole URL is already configured.",
+      "reauth_successful": "Pi-hole was reauthenticated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "global": "Configure the global group pair",
+          "client": "Configure one client",
+          "remove": "Remove a client override"
+        }
+      },
+      "global": {
+        "title": "Global group pair",
+        "description": "Used by clients without a per-client override.",
+        "data": {
+          "enabled_group": "Enabled group",
+          "disabled_group": "Disabled group"
+        }
+      },
+      "client": {
+        "title": "Select a client",
+        "data": {
+          "client": "Client"
+        }
+      },
+      "client_groups": {
+        "title": "Client group pair",
+        "data": {
+          "enabled_group": "Enabled group",
+          "disabled_group": "Disabled group"
+        }
+      },
+      "remove": {
+        "title": "Remove a client override",
+        "data": {
+          "client": "Client"
+        }
+      }
+    },
+    "error": {
+      "groups_must_differ": "Choose two different groups.",
+      "not_enough_groups": "Pi-hole needs at least two groups.",
+      "no_clients": "No configured clients were found.",
+      "no_overrides": "No per-client overrides are configured.",
+      "cannot_connect": "Unable to connect to Pi-hole."
+    }
+  },
+  "entity": {
+    "button": {
+      "sync_clients": {
+        "name": "Sync clients"
+      }
+    }
+  }
+}

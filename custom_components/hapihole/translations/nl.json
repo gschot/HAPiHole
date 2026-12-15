@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Verbind met Pi-hole",
+        "description": "Voer de complete Pi-hole basis-URL in, bijvoorbeeld https://pihole.local of http://192.168.1.10:80. Neem http:// of https:// op. Voeg /api of /admin niet toe.",
+        "data": {
+          "url": "Pi-hole URL",
+          "password": "Wachtwoord",
+          "totp": "TOTP-code (als 2FA is ingeschakeld)",
+          "verify_ssl": "HTTPS-certificaat verifiëren"
+        }
+      },
+      "groups": {
+        "title": "Kies het globale groepstel",
+        "description": "De ingeschakelde groep betekent internettoegang. De uitgeschakelde groep betekent geblokkeerde internettoegang.",
+        "data": {
+          "enabled_group": "Ingeschakelde groep",
+          "disabled_group": "Uitgeschakelde groep"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw verbinden met Pi-hole",
+        "description": "Voer het Pi-hole wachtwoord opnieuw in.",
+        "data": {
+          "password": "Wachtwoord",
+          "totp": "TOTP-code (als 2FA is ingeschakeld)",
+          "verify_ssl": "HTTPS-certificaat verifiëren"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Het wachtwoord of de TOTP-code is ongeldig.",
+      "cannot_connect": "Kan geen verbinding maken met Pi-hole.",
+      "invalid_url": "Voer een geldige URL in die begint met http:// of https://.",
+      "groups_must_differ": "Kies twee verschillende groepen.",
+      "not_enough_groups": "Pi-hole moet minstens twee groepen hebben.",
+      "no_clients": "Er zijn geen geconfigureerde clients gevonden.",
+      "no_overrides": "Er zijn geen per-client instellingen geconfigureerd."
+    },
+    "abort": {
+      "already_configured": "Deze Pi-hole URL is al geconfigureerd.",
+      "reauth_successful": "Pi-hole is opnieuw geauthenticeerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "global": "Configureer het globale groepstel",
+          "client": "Configureer een client",
+          "remove": "Verwijder een clientinstelling"
+        }
+      },
+      "global": {
+        "title": "Globaal groepstel",
+        "description": "Wordt gebruikt voor clients zonder een eigen instelling.",
+        "data": {
+          "enabled_group": "Ingeschakelde groep",
+          "disabled_group": "Uitgeschakelde groep"
+        }
+      },
+      "client": {
+        "title": "Selecteer een client",
+        "data": {
+          "client": "Client"
+        }
+      },
+      "client_groups": {
+        "title": "Groepstel voor client",
+        "data": {
+          "enabled_group": "Ingeschakelde groep",
+          "disabled_group": "Uitgeschakelde groep"
+        }
+      },
+      "remove": {
+        "title": "Verwijder een clientinstelling",
+        "data": {
+          "client": "Client"
+        }
+      }
+    },
+    "error": {
+      "groups_must_differ": "Kies twee verschillende groepen.",
+      "not_enough_groups": "Pi-hole moet minstens twee groepen hebben.",
+      "no_clients": "Er zijn geen geconfigureerde clients gevonden.",
+      "no_overrides": "Er zijn geen per-client instellingen geconfigureerd.",
+      "cannot_connect": "Kan geen verbinding maken met Pi-hole."
+    }
+  },
+  "entity": {
+    "button": {
+      "sync_clients": {
+        "name": "Clients synchroniseren"
+      }
+    }
+  }
+}
